@@ -1,0 +1,65 @@
+# Alltagshelfer-Dashboard: example configuration / Beispiel-Konfiguration
+#
+# Copy to config.yaml and adjust. config.yaml is in .gitignore, never commit it.
+# Kopiere die Datei nach config.yaml und passe sie an. config.yaml wird nie eingecheckt.
+#
+# Secrets (API key, CalDAV password, session secret) go into .env, not here.
+# Geheimnisse (API-Key, CalDAV-Passwort, Session-Secret) gehoeren in .env, nicht hierher.
+
+household:
+  name: "Alltagshelfer"
+  language: de              # de | en  (default UI language / Standardsprache)
+  timezone: Europe/Berlin
+
+people:
+  # password_hash: create with / erzeugen mit:  cd backend && python -m app.hash_password
+  - id: alex
+    name: Alex
+    role: admin             # admin | member
+    password_hash: "scrypt$CHANGE_ME"
+    color: "#8ab4ff"
+    modules: all
+  - id: sam
+    name: Sam
+    role: member
+    password_hash: "scrypt$CHANGE_ME"
+    color: "#b48aff"
+    language: en
+    modules: [calendar, shopping, notes, chat]
+
+ai:
+  provider: anthropic       # anthropic | openai (= any OpenAI-compatible API, e.g. Ollama)
+  model: claude-haiku-5-5
+  # base_url: http://ollama:11434/v1   # for provider: openai
+  max_tokens: 1024
+
+modules:
+  weather:
+    places:
+      # coordinates of a public place near you, e.g. the town centre
+      - {id: home, name: Home, lat: 52.52, lon: 13.40}
+
+  calendar:
+    url: http://radicale:5232/household/   # local run: http://127.0.0.1:5232/household/
+    calendars:
+      - {id: family, name: Family, color: "#1E88E5"}
+      - {id: alex, name: Alex, color: "#43A047"}
+      - {id: sam, name: Sam, color: "#8E24AA"}
+    default: family
+    reminder_category: Reminder
+
+  shopping:
+    default_lists: [Supermarket, Drugstore]
+
+  notes:
+    folder: null            # default: data/notes. Or a folder inside your Obsidian vault.
+
+  briefing:
+    times: ["06:30", "12:00", "18:00"]
+
+  chat:
+    extra_instructions: ""
+
+  # voice:                  # optional, see docs/en/voice.md
+  #   stt_url: http://whisper:8080/inference
+  #   tts_url: http://piper:5000/

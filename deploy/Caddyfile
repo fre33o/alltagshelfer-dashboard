@@ -1,0 +1,28 @@
+# SITE_ADDRESS (from .env / docker-compose):
+#   ":80"                -> plain http, e.g. behind Tailscale serve or another proxy
+#   "home.example.org"   -> Caddy gets an HTTPS certificate automatically (ports 80 + 443 must reach it)
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy backend:8787 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		@html path / /index.html
+		header @html Cache-Control "no-cache"
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		-Server
+	}
+}

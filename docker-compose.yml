@@ -1,0 +1,49 @@
+# Alltagshelfer-Dashboard
+#   cp config.example.yaml config.yaml && cp .env.example .env   (then edit both)
+#   mkdir -p data/app data/radicale data/caddy                   (the backend runs as uid 1000)
+#   docker compose up -d --build
+# Open http://<server>:8080  (HTTPS: see docs/en/access.md)
+
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONFIG_FILE: /config/config.yaml
+      DATA_DIR: /data
+      TRUST_PROXY: "true"     # requests come through Caddy
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./data/app:/data
+    depends_on: [radicale]
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      # - "443:443"          # only with a real domain as SITE_ADDRESS
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    depends_on: [backend]
+
+  radicale:
+    build: ./deploy/radicale
+    restart: unless-stopped
+    volumes:
+      - ./deploy/radicale/config:/etc/radicale/config:ro
+      - ./data/radicale:/data
+
+  # Optional speech-to-text (whisper.cpp server). Enable with:  docker compose --profile voice up -d
+  # Download a model first, see docs/en/voice.md. Not tested on every platform, check the image tag.
+  whisper:
+    profiles: [voice]
+    image: ghcr.io/ggml-org/whisper.cpp:main
+    restart: unless-stopped
+    entrypoint: ["whisper-server", "-m", "/models/ggml-base.bin", "--host", "0.0.0.0", "--port", "8080"]
+    volumes:
+      - ./data/whisper-models:/models:ro

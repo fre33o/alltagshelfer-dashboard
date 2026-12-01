@@ -1,0 +1,13 @@
+# Radicale inside the private docker network only (no port published).
+# For phone sync, see docs/en/setup.md ("Calendar on the phone"): switch to htpasswd and publish the port.
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+type = none
+
+[rights]
+type = owner_only
+
+[storage]
+filesystem_folder = /data/collections
